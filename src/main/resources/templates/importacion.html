@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AquaAlerta — Importar lecturas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/panel.css}">
+    <link rel="stylesheet" th:href="@{/css/importacion.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Importar lecturas</h1>
+            <p class="page-sub">Carga muchas mediciones de una sola vez desde un archivo CSV o Excel (.xlsx).</p>
+        </div>
+        <span class="update-tag" th:text="'Máximo ' + ${maxMb} + ' MB · ' + ${maxFilas} + ' filas por archivo'">Máximo 5 MB</span>
+    </div>
+
+    <!-- Error general (archivo no válido, dispositivo no seleccionado, etc.) -->
+    <div th:if="${error}" class="flash flash-err" role="alert">
+        <span class="flash-dot" aria-hidden="true">✕</span>
+        <span th:text="${error}">Error</span>
+    </div>
+
+    <!-- ── Resumen de la importación ─────────────────────────────── -->
+    <section class="section" id="resumen" th:if="${resumen != null}" aria-labelledby="resumen-titulo" tabindex="-1">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title" id="resumen-titulo"
+                    th:text="${resumen.registrosGuardados() == resumen.totalFilas()} ? 'IMPORTACIÓN COMPLETADA' : (${resumen.registrosGuardados() > 0} ? 'IMPORTACIÓN COMPLETADA CON FILAS RECHAZADAS' : 'NO SE GUARDÓ NINGÚN REGISTRO')">IMPORTACIÓN COMPLETADA</h2>
+                <p class="section-sub">
+                    Archivo: <strong th:text="${resumen.nombreArchivo()}">lecturas.csv</strong>
+                    <span th:if="${resumen.dispositivo() != null}"> · Dispositivo: <strong th:text="${resumen.dispositivo()}">ESP32</strong></span>
+                </p>
+            </div>
+        </div>
+
+        <div class="stats-strip" role="list">
+            <div class="stat-chip" role="listitem">
+                <span class="stat-chip-num" th:text="${resumen.totalFilas()}">100</span>
+                <span class="stat-chip-label">Filas procesadas</span>
+            </div>
+            <div class="stat-chip" role="listitem">
+                <span class="stat-chip-num" th:text="${resumen.filasValidas()}">95</span>
+                <span class="stat-chip-label">Filas válidas</span>
+            </div>
+            <div class="stat-chip stat-chip-ok" role="listitem">
+                <span class="stat-chip-num"><span aria-hidden="true">✓ </span><span th:text="${resumen.registrosGuardados()}">92</span></span>
+                <span class="stat-chip-label">Registros guardados</span>
+            </div>
+            <div class="stat-chip" th:classappend="${resumen.filasRechazadas() > 0} ? 'stat-chip-err' : ''" role="listitem">
+                <span class="stat-chip-num"><span aria-hidden="true" th:if="${resumen.filasRechazadas() > 0}">✕ </span><span th:text="${resumen.filasRechazadas()}">8</span></span>
+                <span class="stat-chip-label">Registros rechazados</span>
+            </div>
+        </div>
+
+        <div th:if="${resumen.filasRechazadas() > 0}">
+            <div class="sub-section-head">
+                <h3 class="sub-section-title">Detalle de errores</h3>
+                <span class="hint-soft hint-legible">Los números de fila coinciden con los de tu archivo (la fila 1 son los encabezados).</span>
+            </div>
+            <div class="table-wrap tabla-errores-wrap" tabindex="0" role="region" aria-label="Detalle de las filas rechazadas">
+                <table class="users-table tabla-errores">
+                    <thead>
+                    <tr>
+                        <th scope="col">Fila</th>
+                        <th scope="col">Motivo</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${resumen.errores()}">
+                        <td class="mono celda-fila" th:text="${e.fila()}">5</td>
+                        <td th:text="${e.motivo()}">Fecha y hora inválida</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Cargar archivo ────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="cargar-titulo">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title" id="cargar-titulo">Cargar archivo</h2>
+                <p class="section-sub">Elige el dispositivo, selecciona o arrastra tu archivo y pulsa «Importar lecturas».</p>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(dispositivos)}" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>
+                </svg>
+            </div>
+            <h3>Primero registra un dispositivo</h3>
+            <p>Las lecturas importadas se asocian a uno de tus dispositivos ESP32. Regístralo en <a class="enlace" th:href="@{/panel}">Mi Panel</a> y vuelve aquí.</p>
+        </div>
+
+        <form th:unless="${#lists.isEmpty(dispositivos)}"
+              class="form-card" id="form-importacion"
+              th:action="@{/importacion}" method="post" enctype="multipart/form-data" novalidate
+              th:data-max-bytes="${maxMb * 1048576}">
+
+            <label class="form-field campo-dispositivo">
+                <span class="form-label">Dispositivo *</span>
+                <select name="idDispositivo" id="dispositivo" class="select-importacion" required>
+                    <option value="">Selecciona un dispositivo…</option>
+                    <option th:each="d : ${dispositivos}"
+                            th:value="${d.idDispositivo}"
+                            th:selected="${d.idDispositivo == idDispositivoSeleccionado} or ${idDispositivoSeleccionado == null and #lists.size(dispositivos) == 1}"
+                            th:text="${#strings.isEmpty(d.nombreDispositivo)} ? ${d.macAddress} : ${d.nombreDispositivo} + ' · ' + ${d.macAddress}">ESP32</option>
+                </select>
+            </label>
+
+            <div class="form-field">
+                <span class="form-label" id="archivo-etiqueta">Archivo *</span>
+                <div class="dropzone" id="dropzone">
+                    <input type="file" id="archivo" name="archivo" class="dropzone-input"
+                           accept=".csv,.xlsx" required
+                           aria-labelledby="archivo-etiqueta" aria-describedby="dz-ayuda" />
+                    <div class="dropzone-contenido" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <strong>Arrastra tu archivo aquí</strong>
+                        <span>o haz clic para seleccionarlo</span>
+                    </div>
+                </div>
+                <span class="form-hint hint-legible" id="dz-ayuda">
+                    Formatos permitidos: <strong>.csv</strong> y <strong>.xlsx</strong> · Tamaño máximo: <span th:text="${maxMb}">5</span> MB.
+                </span>
+            </div>
+
+            <div class="archivo-elegido" id="archivo-elegido" hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <span class="archivo-texto">
+                    Archivo seleccionado: <strong id="archivo-nombre">lecturas.csv</strong>
+                    <span class="archivo-tamano" id="archivo-tamano"></span>
+                </span>
+                <button type="button" class="btn btn-ghost" id="archivo-quitar" aria-label="Quitar el archivo seleccionado">Quitar</button>
+            </div>
+
+            <p class="form-hint err mensaje-error" id="mensaje-error" role="alert" hidden></p>
+
+            <div class="form-actions acciones-importar">
+                <button type="submit" class="btn btn-primary" id="btn-importar">
+                    <svg class="icono-subir" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="btn-importar-texto">Importar lecturas</span>
+                </button>
+                <div class="procesando" id="procesando" role="status" aria-live="polite" hidden>
+                    <span class="barra-indeterminada" aria-hidden="true"></span>
+                    <span>Procesando el archivo… no cierres esta página. Si es grande puede tardar unos segundos.</span>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- ── Instrucciones y plantilla ─────────────────────────────── -->
+    <section class="section" aria-labelledby="instrucciones-titulo">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title" id="instrucciones-titulo">Cómo preparar tu archivo</h2>
+                <p class="section-sub">La primera fila debe tener exactamente estos tres encabezados. Cada fila siguiente es una medición.</p>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="users-table tabla-formato">
+                <thead>
+                <tr>
+                    <th scope="col">Columna</th>
+                    <th scope="col">Qué es</th>
+                    <th scope="col">Cómo escribirlo</th>
+                    <th scope="col">Ejemplo</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="mono">fecha_hora</td>
+                    <td>Fecha y hora de la medición</td>
+                    <td>AAAA-MM-DD HH:MM:SS (también se acepta DD/MM/AAAA HH:MM)</td>
+                    <td class="mono">2026-11-01 08:30:00</td>
+                </tr>
+                <tr>
+                    <td class="mono">turbiedad</td>
+                    <td>Claridad del agua <span class="nota-unidad">(unidad: NTU)</span></td>
+                    <td>Número igual o mayor que 0</td>
+                    <td class="mono">3.5</td>
+                </tr>
+                <tr>
+                    <td class="mono">ph</td>
+                    <td>Acidez del agua <span class="nota-unidad">(pH)</span></td>
+                    <td>Número entre 0 y 14</td>
+                    <td class="mono">7.2</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="lista-notas">
+            <li>Si una fila tiene errores, se rechaza y se te indica el motivo; <strong>las demás filas sí se guardan</strong>.</li>
+            <li>Se omiten las lecturas cuya fecha y hora ya existan para el dispositivo elegido (así no se duplican al volver a cargar un archivo).</li>
+            <li>En Excel se lee la <strong>primera hoja</strong> del libro. Se admite coma o punto como separador decimal.</li>
+            <li>Al máximo se procesan <strong th:text="${maxFilas}">20000</strong> filas por archivo; si tienes más, divídelo en varios.</li>
+        </ul>
+
+        <div class="plantillas">
+            <span class="plantillas-titulo">Descarga una plantilla con ejemplos:</span>
+            <a class="btn" th:href="@{/importacion/plantilla/csv}" download>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Plantilla CSV (.csv)
+            </a>
+            <a class="btn" th:href="@{/importacion/plantilla/xlsx}" download>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Plantilla Excel (.xlsx)
+            </a>
+        </div>
+        <p class="form-hint hint-legible">Las plantillas incluyen 4 filas de ejemplo: <strong>bórralas antes de cargar tus datos reales</strong>.</p>
+    </section>
+
+</main>
+
+<script th:src="@{/js/nav.js}"></script>
+<script th:src="@{/js/importacion.js}"></script>
+</body>
+</html>

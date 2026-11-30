@@ -1,0 +1,219 @@
+/* ── Header / navegación (compartido por dashboard, panel y vistaDetalle) ── */
+
+/* Valores por defecto para páginas que no definen el tema (index, dashboard).
+   panel.css y vistaDetalle.css sobrescriben estas variables. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface2: #eef1f6;
+  --border: #e8ebf0;
+  --border-s: #d6dce5;
+  --text: #1b2430;
+  --muted: #5b6675;
+  --ok: #12a150;
+  --crit: #d6322f;
+}
+
+header, header * { box-sizing: border-box; }
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, #34d399, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.logo-badge {
+  font-size: 11px; color: var(--muted); background: var(--surface2);
+  border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Barra de navegación */
+.nav-pill {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-pill::-webkit-scrollbar { display: none; }
+.nav-btn {
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  transition: all 0.15s;
+  text-decoration: none;
+  display: inline-block;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.nav-btn.active { background: var(--surface2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+.nav-btn:not(.active) { background: transparent; color: var(--muted); }
+.nav-btn:not(.active):hover { color: var(--text); }
+
+/* Indicador EN VIVO */
+.live-badge { display: flex; align-items: center; gap: 8px; }
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: pulse 2s infinite;
+}
+.live-label { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+/* Área de usuario (panel) */
+.user-area { display: flex; align-items: center; gap: 12px; }
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px 12px 4px 5px;
+}
+.user-initials {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(52,211,153,0.25), rgba(99,102,241,0.25));
+  border: 1px solid var(--border-s);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.user-chip-info { display: flex; flex-direction: column; line-height: 1.15; }
+.user-chip-name { font-size: 12px; font-weight: 600; }
+.user-chip-role { font-size: 10px; color: var(--muted); }
+.logout-form { display: flex; }
+.logout-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s;
+}
+.logout-btn:hover { color: var(--crit); border-color: rgba(248,113,113,0.4); }
+
+.user-area .nav-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+}
+.user-area .nav-btn:hover { border-color: var(--border-s); }
+
+/* ── Botón hamburguesa (oculto en escritorio) ── */
+.nav-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nav-toggle:hover { border-color: var(--border-s); }
+.nav-toggle:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+.nav-toggle-icon { display: block; }
+.nav-toggle-bar {
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.15s ease;
+}
+header.nav-open .nav-toggle-bar-1 { transform: translateY(6px) rotate(45deg); }
+header.nav-open .nav-toggle-bar-2 { opacity: 0; }
+header.nav-open .nav-toggle-bar-3 { transform: translateY(-6px) rotate(-45deg); }
+
+/* ── Responsive ── */
+
+/* Debajo de 1100px el nav en línea no cabe: pasa a menú desplegable */
+@media (max-width: 1100px) {
+  .nav-toggle { display: flex; }
+
+  .nav-pill {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border-s);
+    border-radius: 12px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.6);
+    max-height: calc(100vh - 72px);
+    overflow: auto;
+  }
+  header.nav-open .nav-pill { display: flex; }
+
+  .nav-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+
+  .logo-badge { display: none; }
+  .user-chip-info { display: none; }
+}
+
+/* Móvil */
+@media (max-width: 700px) {
+  .header-inner { padding: 0 16px; gap: 12px; }
+}
+
+/* Móvil pequeño */
+@media (max-width: 480px) {
+  .header-inner { padding: 0 12px; gap: 8px; }
+  .logo-name { font-size: 14px; }
+  .live-label { display: none; }
+  .user-area { gap: 8px; }
+  .nav-pill { left: 8px; right: 8px; }
+}

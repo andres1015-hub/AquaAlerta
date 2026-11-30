@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AquaMonitor — Mi Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/panel.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main>
+
+    <!-- Page title -->
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Mi Panel</h1>
+            <p class="page-sub">
+                Hola, <strong th:text="${currentUser.name}">Nombre</strong> · administra tus dispositivos ESP32
+                <span sec:authorize="hasRole('ADMINISTRADOR')">y los usuarios del sistema</span>.
+            </p>
+        </div>
+        <span class="update-tag" th:text="'Sesión: ' + ${currentUser.username}">Sesión</span>
+    </div>
+
+    <!-- Flash messages -->
+    <div th:if="${success}" class="flash flash-ok">
+        <span class="flash-dot">✓</span>
+        <span th:text="${success}">Listo</span>
+    </div>
+    <div th:if="${error}" class="flash flash-err">
+        <span class="flash-dot">✕</span>
+        <span th:text="${error}">Error</span>
+    </div>
+
+    <!-- ── Mis dispositivos ─────────────────────────────────────── -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title">Mis Dispositivos</h2>
+                <p class="section-sub">Los ESP32 registrados reportan mediciones al endpoint /api/esp32/mediciones.</p>
+            </div>
+            <span class="chip-count" th:text="${#lists.size(dispositivos)} + ' dispositivo(s)'">0 dispositivos</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(dispositivos)}" class="empty-state">
+            <div class="empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>
+                </svg>
+            </div>
+            <h3>Aún no tienes dispositivos registrados</h3>
+            <p>Registra la dirección MAC de tu ESP32 en el formulario de abajo para empezar a recibir mediciones.</p>
+        </div>
+
+        <div class="devices-grid" th:if="${!#lists.isEmpty(dispositivos)}">
+            <div class="device-card" th:each="d : ${dispositivos}">
+                <div class="device-top">
+                    <div class="device-icon">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>
+                        </svg>
+                    </div>
+                    <span class="badge"
+                          th:classappend="${d.activo} ? 'badge-on' : 'badge-err'"
+                          th:text="${d.activo} ? 'Activo' : 'Inactivo'">Activo</span>
+                </div>
+                <div class="device-name" th:text="${d.nombreDispositivo} ?: 'Dispositivo sin nombre'">ESP32</div>
+                <div class="device-mac" th:text="${d.macAddress}">AA:BB:CC:DD:EE:FF</div>
+                <div class="device-actions">
+                    <form th:action="@{/panel/dispositivo/{id}/estado(id=${d.idDispositivo})}" method="post">
+                        <button type="submit" class="btn"
+                                th:classappend="${d.activo} ? 'btn-warn' : 'btn-ghost'"
+                                th:text="${d.activo} ? 'Desactivar' : 'Activar'">Activar</button>
+                    </form>
+                    <form th:action="@{/panel/dispositivo/{id}/eliminar(id=${d.idDispositivo})}" method="post"
+                          class="js-confirm"
+                          th:attr="data-message='¿Eliminar el dispositivo con MAC ' + ${d.macAddress} + '? Se borrarán todas sus mediciones.'">
+                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Registro de dispositivo ───────────────────────────────── -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title">Registrar dispositivo ESP32</h2>
+                <p class="section-sub">Ingresa la dirección MAC (WLAN) que viene impresa en la etiqueta del ESP32.</p>
+            </div>
+        </div>
+
+        <form class="form-card" th:action="@{/panel/registrar-dispositivo}" method="post">
+            <div class="form-row">
+                <label class="form-field">
+                    <span class="form-label">Dirección MAC *</span>
+                    <input type="text"
+                           id="mac-input"
+                           name="mac"
+                           placeholder="AA:BB:CC:DD:EE:FF"
+                           maxlength="17"
+                           autocomplete="off"
+                           spellcheck="false"
+                           required
+                           pattern="^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$" />
+                    <span class="form-hint" id="mac-hint">Se formatea automáticamente al escribir.</span>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">Nombre (opcional)</span>
+                    <input type="text" name="nombre" id="nombre-input" placeholder="Ej: Tanque principal" maxlength="50" autocomplete="off" />
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-registrar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Registrar dispositivo
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ── Cambiar contraseña (todos los usuarios) ───────────────── -->
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title">Cambiar Contraseña</h2>
+                <p class="section-sub">Ingresa tu contraseña actual y define una nueva (mínimo 8 caracteres).</p>
+            </div>
+        </div>
+
+        <form class="form-card" th:action="@{/panel/cambiar-password}" method="post" id="password-form">
+            <div class="form-row">
+                <label class="form-field">
+                    <span class="form-label">Contraseña actual *</span>
+                    <input type="password" name="passwordActual" id="pass-actual"
+                           required autocomplete="current-password" />
+                </label>
+                <label class="form-field">
+                    <span class="form-label">Nueva contraseña *</span>
+                    <input type="password" name="nuevaPassword" id="pass-nueva"
+                           minlength="8" required autocomplete="new-password" />
+                    <span class="form-hint">Mínimo 8 caracteres.</span>
+                </label>
+                <label class="form-field">
+                    <span class="form-label">Confirmar nueva contraseña *</span>
+                    <input type="password" name="confirmarPassword" id="pass-confirmar"
+                           minlength="8" required autocomplete="new-password" />
+                    <span class="form-hint" id="pass-hint"></span>
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-pass">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Guardar contraseña
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ── Gestión de usuarios (solo admin) ─────────────────────── -->
+    <section class="section" id="gestion-usuarios" sec:authorize="hasRole('ADMINISTRADOR')">
+        <div class="section-head">
+            <div>
+                <h2 class="section-title">Gestión de Usuarios</h2>
+                <p class="section-sub">Cambia roles, activa/desactiva cuentas o elimina usuarios. "Eliminar" es un borrado lógico: el usuario pasa a la tabla de eliminados pero sigue contando en el registro total.</p>
+            </div>
+            <span class="chip-count" th:text="'Registro total: ' + ${totalUsuarios} + ' usuario(s)'">Registro total</span>
+        </div>
+
+        <!-- Resumen del registro (incluye eliminados) -->
+        <div class="stats-strip">
+            <div class="stat-chip">
+                <span class="stat-chip-num" th:text="${totalActivos}">0</span>
+                <span class="stat-chip-label">Activos</span>
+            </div>
+            <div class="stat-chip">
+                <span class="stat-chip-num" th:text="${totalInactivos}">0</span>
+                <span class="stat-chip-label">Inactivos</span>
+            </div>
+            <div class="stat-chip stat-chip-del">
+                <span class="stat-chip-num" th:text="${totalEliminados}">0</span>
+                <span class="stat-chip-label">Eliminados</span>
+            </div>
+            <div class="stat-chip stat-chip-total">
+                <span class="stat-chip-num" th:text="${totalUsuarios}">0</span>
+                <span class="stat-chip-label">Total registrado</span>
+            </div>
+        </div>
+
+        <!-- Tabla 1: usuarios vigentes -->
+        <div class="sub-section-head">
+            <h3 class="sub-section-title">Usuarios del sistema</h3>
+            <span class="hint-soft">Solo ACTIVO e INACTIVO</span>
+        </div>
+        <div class="table-wrap">
+            <table class="users-table">
+                <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>DNI</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td>
+                        <div class="user-cell">
+                            <span class="avatar" th:text="${#strings.substring(u.name, 0, 1)} + ${#strings.substring(u.lastname, 0, 1)}">EV</span>
+                            <span th:text="${u.name} + ' ' + ${u.lastname}">Nombre Apellido</span>
+                        </div>
+                    </td>
+                    <td class="mono" th:text="${u.dni} ?: '—'">12345678</td>
+                    <td>
+                        <span th:text="${u.username}">usuario</span>
+                        <span th:if="${u.idUsuarios == currentUser.idUsuarios}" class="badge badge-you">Tú</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/panel/usuarios/{id}/rol(id=${u.idUsuarios})}" method="post">
+                            <select name="rol"
+                                    class="role-select js-role-select"
+                                    th:disabled="${u.idUsuarios == currentUser.idUsuarios}">
+                                <option value="USUARIO" th:selected="${u.rol.name() == 'USUARIO'}">Usuario</option>
+                                <option value="ADMINISTRADOR" th:selected="${u.rol.name() == 'ADMINISTRADOR'}">Administrador</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${u.estado.name() == 'ACTIVO'} ? 'badge-on' : 'badge-warn'"
+                              th:text="${u.estado.name() == 'ACTIVO'} ? 'Activo' : 'Inactivo'">Activo</span>
+                    </td>
+                    <td>
+                        <div class="table-actions" th:if="${u.idUsuarios != currentUser.idUsuarios}">
+                            <form th:action="@{/panel/usuarios/{id}/estado(id=${u.idUsuarios})}" method="post">
+                                <button type="submit" class="btn btn-ghost"
+                                        th:text="${u.estado.name() == 'ACTIVO'} ? 'Desactivar' : 'Activar'">Activar</button>
+                            </form>
+                            <form th:action="@{/panel/usuarios/{id}/eliminar(id=${u.idUsuarios})}" method="post"
+                                  class="js-confirm"
+                                  th:attr="data-message='¿Marcar como eliminado al usuario ' + ${u.username} + '? No podrá iniciar sesión, pero su registro se conserva y puede restaurarse.'">
+                                <button type="submit" class="btn btn-danger">Eliminar</button>
+                            </form>
+                        </div>
+                        <span th:if="${u.idUsuarios == currentUser.idUsuarios}" class="hint-soft">No puedes modificar tu propia cuenta</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="6" class="empty-cell">No hay usuarios vigentes registrados.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tabla 2: usuarios eliminados (borrado lógico) -->
+        <div class="sub-section-head" id="usuarios-eliminados">
+            <h3 class="sub-section-title">Usuarios eliminados</h3>
+            <span class="hint-soft" th:text="'Siguen contando en el registro total (' + ${totalUsuarios} + ')'">Siguen contando</span>
+        </div>
+        <div class="table-wrap table-wrap-del">
+            <table class="users-table">
+                <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>DNI</th>
+                    <th>Usuario</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${usuariosEliminados}">
+                    <td>
+                        <div class="user-cell">
+                            <span class="avatar" th:text="${#strings.substring(u.name, 0, 1)} + ${#strings.substring(u.lastname, 0, 1)}">EV</span>
+                            <span th:text="${u.name} + ' ' + ${u.lastname}">Nombre Apellido</span>
+                        </div>
+                    </td>
+                    <td class="mono" th:text="${u.dni} ?: '—'">12345678</td>
+                    <td th:text="${u.username}">usuario</td>
+                    <td>
+                        <span class="badge badge-del" th:text="'Eliminado'">Eliminado</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/panel/usuarios/{id}/restaurar(id=${u.idUsuarios})}" method="post">
+                            <button type="submit" class="btn btn-ghost">Restaurar</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuariosEliminados)}">
+                    <td colspan="5" class="empty-cell">No hay usuarios eliminados.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<!-- Modal de confirmación para acciones destructivas -->
+<div class="modal modal-hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-box">
+        <h3 class="modal-title" id="confirm-title">¿Confirmar acción?</h3>
+        <p class="modal-text" id="confirm-text">Esta acción no se puede deshacer.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="modal-cancel">Cancelar</button>
+            <button type="button" class="btn btn-danger" id="modal-ok">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/nav.js}"></script>
+<script th:src="@{/js/panel.js}"></script>
+</body>
+</html>

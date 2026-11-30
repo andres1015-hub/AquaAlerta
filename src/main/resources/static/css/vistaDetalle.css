@@ -1,0 +1,233 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #07090f;
+  --surface:   #0e1117;
+  --surface2:  #161b27;
+  --border:    rgba(255,255,255,0.07);
+  --border-s:  rgba(255,255,255,0.13);
+  --text:      #f0f4ff;
+  --muted:     #6b7a99;
+  --dim:       #3d4a63;
+
+  --ph:        #34d399;
+  --ph-glow:   rgba(52,211,153,0.15);
+  --ph-ring:   rgba(52,211,153,0.35);
+
+  --turb:      #f59e0b;
+  --turb-glow: rgba(245,158,11,0.15);
+  --turb-ring: rgba(245,158,11,0.35);
+
+  --lvl:       #6366f1;
+  --lvl-glow:  rgba(99,102,241,0.15);
+  --lvl-ring:  rgba(99,102,241,0.35);
+
+  --ok:   #34d399;
+  --warn: #f59e0b;
+  --crit: #f87171;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-s); border-radius: 4px; }
+
+/* ── Main ── */
+main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+
+/* ── Page header ── */
+.page-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
+}
+.page-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+/* ── Sensor tabs ── */
+.sensor-tabs { display: flex; gap: 6px; }
+.sensor-tab {
+  padding: 8px 20px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted);
+  font-weight: 600; font-size: 13px; cursor: pointer;
+  font-family: 'Inter', sans-serif; transition: all 0.15s;
+}
+.sensor-tab[data-sensor="ph"].active   { border-color: var(--ph-ring);   background: var(--ph-glow);   color: var(--ph);   }
+.sensor-tab[data-sensor="turb"].active { border-color: var(--turb-ring); background: var(--turb-glow); color: var(--turb); }
+.sensor-tab[data-sensor="lvl"].active  { border-color: var(--lvl-ring);  background: var(--lvl-glow);  color: var(--lvl);  }
+
+/* ── Main grid ── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Chart card ── */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* hero value */
+.hero-row {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; flex-wrap: wrap; gap: 16px;
+}
+.hero-sensor-label {
+  font-size: 11px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;
+}
+.hero-val-row { display: flex; align-items: baseline; gap: 8px; }
+.hero-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700; font-size: 54px; line-height: 1;
+}
+#hero-val-ph   { color: var(--ph);   }
+#hero-val-turb { color: var(--turb); }
+#hero-val-lvl  { color: var(--lvl);  }
+
+.hero-unit { font-family: 'JetBrains Mono', monospace; font-size: 18px; color: var(--muted); }
+.hero-desc { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.hero-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.status-badge {
+  display: flex; align-items: center; gap: 5px; border-radius: 20px;
+  padding: 4px 12px; font-size: 12px; font-weight: 600;
+  font-family: 'JetBrains Mono', monospace; white-space: nowrap;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; }
+.status-ok   { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.35); color: var(--ok); }
+.status-ok   .status-dot { background: var(--ok);  }
+.status-warn { background: rgba(245,158,11,0.12);  border: 1px solid rgba(245,158,11,0.35); color: var(--warn); }
+.status-warn .status-dot { background: var(--warn); }
+.status-empty { background: rgba(107,122,153,0.12); border: 1px solid rgba(107,122,153,0.35); color: var(--muted); }
+.status-empty .status-dot { background: var(--muted); }
+.trend-tag {
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  background: var(--surface2); padding: 3px 10px; border-radius: 6px;
+}
+.trend-up   { color: var(--ok);  }
+.trend-down { color: var(--crit); }
+
+/* chart area */
+.chart-bg {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 16px 8px 8px;
+}
+.chart-bg svg { display: block; width: 100%; }
+#main-chart { height: 150px; }
+.chart-note {
+  font-size: 11px; color: var(--dim); text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* section label */
+.section-label {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px;
+}
+
+/* table */
+.history-table {
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  width: 100%;
+}
+.history-table table { width: 100%; border-collapse: collapse; }
+.history-table th {
+  padding: 8px 14px; font-size: 11px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace; background: var(--surface2);
+  text-align: left; font-weight: 500;
+}
+.history-table td {
+  padding: 9px 14px; font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  border-top: 1px solid var(--border);
+}
+.history-table tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+.td-time  { color: var(--muted); }
+.td-val   { font-weight: 600; }
+.td-val-ph   { color: var(--ph);   }
+.td-val-turb { color: var(--turb); }
+.td-val-lvl  { color: var(--lvl);  }
+.td-ok   { color: var(--ok);  }
+.td-warn { color: var(--warn); }
+
+/* ── Sidebar ── */
+.sidebar { display: flex; flex-direction: column; gap: 14px; }
+.side-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px;
+}
+
+/* stats list */
+.stat-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-row-label { font-size: 13px; color: var(--muted); }
+.stat-row-val {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  font-size: 14px; color: var(--text);
+}
+.stat-row-unit { color: var(--dim); font-weight: 400; }
+
+/* tips */
+.tip-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.tip-row:last-child { margin-bottom: 0; }
+.tip-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; width: 16px; text-align: center; }
+.tip-row:nth-child(1) .tip-icon { color: #34d399; }
+.tip-row:nth-child(2) .tip-icon { color: #f59e0b; }
+.tip-row:nth-child(3) .tip-icon { color: #f87171; }
+.tip-text strong { color: var(--text); }
+.tip-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* other sensors */
+.other-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 14px; cursor: pointer; width: 100%; transition: border-color 0.15s;
+  margin-bottom: 8px; font-family: 'Inter', sans-serif;
+}
+.other-btn:last-child { margin-bottom: 0; }
+.other-btn:hover { border-color: var(--border-s); }
+.other-btn-left { font-size: 13px; font-weight: 500; color: var(--text); }
+.other-btn-right { display: flex; align-items: center; gap: 8px; }
+.other-val {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px;
+}
+.other-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+/* estado sin datos */
+.detalle-vacio {
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--surface); border: 1px dashed var(--border-s);
+  border-radius: 12px; padding: 16px 20px; margin-bottom: 16px;
+}
+.detalle-vacio strong { font-size: 14px; color: var(--text); }
+.detalle-vacio span { font-size: 13px; color: var(--muted); }
+
+/* utility */
+.hidden { display: none; }
+
+@media (max-width: 700px) {
+  .sensor-tabs { flex-wrap: wrap; }
+}
+

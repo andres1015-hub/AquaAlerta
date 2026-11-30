@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AquaAlerta — Vista Detallada</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/vistaDetalle.css}">
+</head>
+
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main>
+    <!-- Page header -->
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Vista Detallada</h1>
+            <p class="page-sub">Últimas 24 horas — datos reales del dispositivo</p>
+        </div>
+        <div class="sensor-tabs">
+            <button class="sensor-tab active" data-sensor="ph">Acidez del agua</button>
+            <button class="sensor-tab" data-sensor="turb">Claridad del agua</button>
+        </div>
+    </div>
+
+    <!-- Sin datos reales: no se muestra ningún valor inventado -->
+    <div th:if="${!hayMediciones}" class="detalle-vacio" role="status">
+        <strong>Sin mediciones disponibles</strong>
+        <span th:if="${dispositivoEtiqueta != null and !#strings.isEmpty(dispositivoEtiqueta)}"
+              th:text="'El dispositivo ' + ${dispositivoEtiqueta} + ' no ha reportado lecturas en las últimas 24 horas.'">
+            El dispositivo no ha reportado lecturas en las últimas 24 horas.
+        </span>
+        <span th:if="${dispositivoEtiqueta == null or #strings.isEmpty(dispositivoEtiqueta)}">
+            Registra un dispositivo y espera a que envíe sus mediciones.
+        </span>
+    </div>
+
+    <!-- Main grid -->
+    <div class="main-grid">
+
+        <!-- Chart card -->
+        <div class="chart-card">
+
+            <!-- Hero -->
+            <div class="hero-row">
+                <div>
+                    <div class="hero-sensor-label" id="hero-label">Acidez del agua</div>
+                    <div class="hero-val-row">
+                        <span class="hero-val" id="hero-val-ph">--</span>
+                        <span class="hero-val hidden" id="hero-val-turb">--</span>
+                        <span class="hero-unit" id="hero-unit">pH</span>
+                    </div>
+                    <div class="hero-desc" id="hero-desc">Indica qué tan ácida o alcalina es el agua, en una escala de 0 a 14. Agua neutra = 7.0.</div>
+                </div>
+                <div class="hero-badges">
+                    <span class="status-badge status-ok" id="hero-status-badge">
+                        <span class="status-dot"></span>
+                        <span id="hero-status-label">Sin datos</span>
+                    </span>
+                    <span class="trend-tag" id="hero-trend">Sin variación</span>
+                </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-bg">
+                <svg viewBox="0 0 560 150" id="main-chart"></svg>
+            </div>
+            <div class="chart-note" id="chart-note">
+                La zona sombreada indica el rango seguro de operación (6.5–8.5 pH)
+            </div>
+
+            <!-- History table -->
+            <div>
+                <div class="section-label">Historial reciente</div>
+                <div class="history-table">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Valor</th>
+                            <th>Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody id="history-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div><!-- /chart-card -->
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+
+            <!-- Stats -->
+            <div class="side-card">
+                <div class="section-label">Estadísticas 24h</div>
+                <div class="stat-row">
+                    <span class="stat-row-label">Promedio</span>
+                    <span class="stat-row-val"><span id="stat-avg">--</span> <span class="stat-row-unit" id="stat-unit-1">pH</span></span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-row-label">Mínimo</span>
+                    <span class="stat-row-val"><span id="stat-min">--</span> <span class="stat-row-unit" id="stat-unit-2">pH</span></span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-row-label">Máximo</span>
+                    <span class="stat-row-val"><span id="stat-max">--</span> <span class="stat-row-unit" id="stat-unit-3">pH</span></span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-row-label">Actual</span>
+                    <span class="stat-row-val"><span id="stat-cur">--</span> <span class="stat-row-unit" id="stat-unit-4">pH</span></span>
+                </div>
+            </div>
+
+            <!-- Tips -->
+            <div class="side-card">
+                <div class="section-label">Guía de Valores</div>
+                <div id="tips-container"></div>
+            </div>
+
+            <!-- Other sensors -->
+            <div class="side-card">
+                <div class="section-label">Otros Sensores</div>
+                <div id="other-sensors"></div>
+            </div>
+
+        </div><!-- /sidebar -->
+    </div><!-- /main-grid -->
+</main>
+
+<script type="application/json" id="datos-mediciones" th:utext="${medicionesJson}">{"hayDatos":false,"mediciones":[]}</script>
+<script th:src="@{/js/nav.js}"></script>
+<script th:src="@{/js/vistaDetalle.js}"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AquaAlerta — Calidad del Agua</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main>
+    <div class="contenedor">
+
+        <!-- ESTADO PRINCIPAL (semáforo accesible: color + ícono + texto + acción) -->
+        <section id="tarjeta-estado" class="tarjeta tarjeta-estado" role="region"
+                 th:aria-label="${semaforo != null} ? ${semaforo.ariaLabel()} : 'Estado de la calidad del agua'"
+                 th:classappend="${semaforoSinDatos == true} ? 'estado-sin-datos' : (${waterStatusOk} ? 'estado-ok' : (${waterStatusWarning} ? 'estado-warning' : (${waterStatusDanger} ? 'estado-danger' : 'estado-ok')))">
+
+            <div class="semaforo" aria-hidden="true">
+                <span class="luz luz-verde"></span>
+                <span class="luz luz-amarilla"></span>
+                <span class="luz luz-roja"></span>
+            </div>
+
+            <div class="estado-texto">
+
+                <!-- Etiqueta de estado: texto + ícono, nunca solo color -->
+                <p class="estado-etiqueta" th:if="${semaforo != null}">
+                    <svg class="icono-etiqueta" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path th:if="${semaforo.codigo() == 'VERDE'}" d="M5 12.5l4.5 4.5L19 7.5"/>
+                        <path th:if="${semaforo.codigo() == 'AMARILLO'}" d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.2v.3"/>
+                        <path th:if="${semaforo.codigo() == 'ROJO'}" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v5.5M12 16.2v.3"/>
+                        <path th:if="${semaforo.codigo() == 'SIN_DATOS'}" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8"/>
+                    </svg>
+                    <span>
+                        <span class="etiqueta-color" th:text="${semaforo.codigo() == 'VERDE'} ? 'VERDE' : (${semaforo.codigo() == 'AMARILLO'} ? 'AMARILLO' : (${semaforo.codigo() == 'ROJO'} ? 'ROJO' : 'SIN DATOS'))">VERDE</span>
+                        – <span th:text="${semaforo.titulo()}">Estado favorable</span>
+                    </span>
+                </p>
+
+                <!-- Favorable -->
+                <div th:if="${waterStatusOk and semaforoSinDatos != true}">
+                    <h1 class="estado-titulo">Agua apta<br>para consumo
+                        <svg class="icono-estado" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>
+                    </h1>
+                </div>
+
+                <!-- Precaución -->
+                <div th:if="${waterStatusWarning}">
+                    <h1 class="estado-titulo">Agua en<br>precaución
+                        <svg class="icono-estado" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 6v7M12 16.5v1"/></svg>
+                    </h1>
+                </div>
+
+                <!-- Crítico -->
+                <div th:if="${waterStatusDanger}">
+                    <h1 class="estado-titulo">Agua no apta<br>para consumo
+                        <svg class="icono-estado" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+                    </h1>
+                </div>
+
+                <!-- Sin datos -->
+                <div th:if="${semaforoSinDatos == true}">
+                    <h1 class="estado-titulo">Sin lecturas<br>todavía</h1>
+                </div>
+
+                <span class="linea"></span>
+                <p class="estado-desc" th:text="${waterMessage}">La calidad del agua se encuentra dentro de los parámetros establecidos.</p>
+                <p class="estado-accion" th:if="${semaforo != null}">
+                    <strong>Qué hacer:</strong> <span th:text="${semaforo.accion()}">Continúa monitoreando el agua periódicamente.</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- MÉTRICAS -->
+        <section class="metricas" aria-labelledby="titulo-indicadores">
+            <h2 id="titulo-indicadores" class="solo-lectores">Indicadores de calidad del agua</h2>
+
+            <!-- Acidez del agua (pH) -->
+            <article class="tarjeta metrica">
+                <div class="metrica-icono azul">
+                    <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>
+                </div>
+                <div class="metrica-info">
+                    <span class="metrica-label" th:text="${phLabel}">Acidez del agua</span>
+                    <strong class="metrica-valor" id="valor-ph" th:text="${phValue}">7.2</strong>
+                    <span class="metrica-ayuda" th:text="${phHint}">Escala de 0 a 14 (pH)</span>
+
+                    <span class="chip chip-normal" th:if="${phStatusOk and semaforoSinDatos != true}">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>
+                    Normal
+                </span>
+                    <span class="chip chip-alerta" th:if="${phStatusWarning}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 6v7M12 16.5v1"/></svg>
+                    Precaución
+                </span>
+                    <span class="chip chip-critico" th:if="${phStatusDanger}">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+                    Fuera de rango
+                </span>
+                </div>
+            </article>
+
+            <!-- Claridad del agua (turbiedad) -->
+            <article class="tarjeta metrica">
+                <div class="metrica-icono verde">
+                    <svg viewBox="0 0 24 24"><path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>
+                </div>
+                <div class="metrica-info">
+                    <span class="metrica-label" th:text="${turbLabel}">Claridad del agua</span>
+                    <strong class="metrica-valor">
+                        <span id="valor-turbidez" th:text="${turbValue}">2.1</span>
+                    </strong>
+                    <span class="metrica-ayuda" th:text="${turbHint}">Más bajo = agua más clara (NTU)</span>
+
+                    <span class="chip chip-normal" th:if="${turbStatusOk and semaforoSinDatos != true}">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>
+                    Normal
+                </span>
+                    <span class="chip chip-alerta" th:if="${turbStatusWarning}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 6v7M12 16.5v1"/></svg>
+                    Precaución
+                </span>
+                    <span class="chip chip-critico" th:if="${turbStatusDanger}">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+                    Fuera de rango
+                </span>
+                </div>
+            </article>
+
+            <!-- Última lectura -->
+            <article class="tarjeta metrica">
+                <div class="metrica-icono azul">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <div class="metrica-info">
+                    <span class="metrica-label">Última lectura</span>
+                    <strong class="metrica-valor metrica-valor-texto" id="ultima-lectura"
+                            th:text="${lastDateTime}">Hace 3 minutos</strong>
+                    <form th:action="@{/calidadAgua}" method="post" class="form-obtener" id="form-obtener-calidad">
+                        <button type="submit" class="btn-obtener" id="btn-obtener">
+                            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+                            <span>Obtener calidad</span>
+                        </button>
+                    </form>
+                </div>
+            </article>
+
+        </section>
+    </div>
+</main>
+
+<script th:src="@{/js/nav.js}"></script>
+<script th:src="@{/js/calidad-agua.js}"></script>
+</body>
+</html>

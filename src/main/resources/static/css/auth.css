@@ -1,0 +1,8 @@
+/* Páginas de autenticación (login y registro) */
+.auth-container {
+  max-width: 420px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
