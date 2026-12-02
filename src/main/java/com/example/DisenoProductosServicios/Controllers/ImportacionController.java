@@ -74,6 +74,8 @@ public class ImportacionController {
         model.addAttribute("title", "Importar lecturas");
         model.addAttribute("activePage", "importacion");
         model.addAttribute("dispositivos", dispositivos);
+        model.addAttribute("hayDispositivosActivos", dispositivos.stream()
+                .anyMatch(d -> Boolean.TRUE.equals(d.getActivo())));
         model.addAttribute("maxFilas", importacionService.getMaxFilas());
         model.addAttribute("maxMb", importacionService.getMaxMegabytes());
         // "resumen", "error" e "idDispositivoSeleccionado" llegan como atributos flash tras procesar un archivo
@@ -97,6 +99,12 @@ public class ImportacionController {
                 .orElse(null);
         if (dispositivo == null) {
             ra.addFlashAttribute("error", "Selecciona uno de tus dispositivos para asociar las lecturas.");
+            return "redirect:/importacion";
+        }
+        // No se pueden importar lecturas hacia un dispositivo inactivo
+        if (!Boolean.TRUE.equals(dispositivo.getActivo())) {
+            ra.addFlashAttribute("error",
+                    "El dispositivo seleccionado está inactivo. Actívalo en Mi Panel para poder importar lecturas.");
             return "redirect:/importacion";
         }
 

@@ -107,6 +107,11 @@
             <p>Las lecturas importadas se asocian a uno de tus dispositivos ESP32. Regístralo en <a class="enlace" th:href="@{/panel}">Mi Panel</a> y vuelve aquí.</p>
         </div>
 
+        <div th:if="${not #lists.isEmpty(dispositivos) and !hayDispositivosActivos}" class="flash flash-err" role="alert">
+            <span class="flash-dot" aria-hidden="true">!</span>
+            <span>Todos tus dispositivos están inactivos. Actívalos en <a class="enlace" th:href="@{/panel}">Mi Panel</a> para poder importar lecturas.</span>
+        </div>
+
         <form th:unless="${#lists.isEmpty(dispositivos)}"
               class="form-card" id="form-importacion"
               th:action="@{/importacion}" method="post" enctype="multipart/form-data" novalidate
@@ -118,8 +123,10 @@
                     <option value="">Selecciona un dispositivo…</option>
                     <option th:each="d : ${dispositivos}"
                             th:value="${d.idDispositivo}"
-                            th:selected="${d.idDispositivo == idDispositivoSeleccionado} or ${idDispositivoSeleccionado == null and #lists.size(dispositivos) == 1}"
-                            th:text="${#strings.isEmpty(d.nombreDispositivo)} ? ${d.macAddress} : ${d.nombreDispositivo} + ' · ' + ${d.macAddress}">ESP32</option>
+                            th:disabled="${!d.activo}"
+                            th:data-activo="${d.activo}"
+                            th:selected="${(d.idDispositivo == idDispositivoSeleccionado and d.activo) or (idDispositivoSeleccionado == null and #lists.size(dispositivos) == 1 and d.activo)}"
+                            th:text="${(#strings.isEmpty(d.nombreDispositivo) ? d.macAddress : d.nombreDispositivo + ' · ' + d.macAddress)} + (${d.activo} ? '' : ' · Inactivo')">ESP32</option>
                 </select>
             </label>
 

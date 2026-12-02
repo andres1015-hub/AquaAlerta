@@ -136,6 +136,14 @@
             selector.focus();
             return;
         }
+        var opcion = selector ? selector.options[selector.selectedIndex] : null;
+        if (opcion && (opcion.disabled || opcion.getAttribute('data-activo') === 'false')) {
+            e.preventDefault();
+            selector.classList.add('invalid');
+            mostrarError('El dispositivo seleccionado está inactivo. Actívalo en Mi Panel para poder importar lecturas.');
+            selector.focus();
+            return;
+        }
         var archivo = input.files && input.files[0];
         if (!archivo) {
             e.preventDefault();
