@@ -65,7 +65,18 @@
         });
     }
 
+    // Al cambiar el dispositivo, recargar el dashboard con el elegido
+    function activarSelectorDispositivo() {
+        const sel = document.getElementById("select-dispositivo");
+        const form = document.getElementById("form-selector-dispositivo");
+        if (!sel || !form) return;
+        sel.addEventListener("change", function () {
+            form.submit();
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
+        activarSelectorDispositivo();
         animarBoton();
         if (reducirMovimiento) return;
 
@@ -93,7 +104,12 @@
             }
             // Intentar enviar petición para activar el envío de datos por parte del ESP32
             try {
-                fetch('/api/esp32/obtener-medidas', {
+                var selector = document.getElementById("select-dispositivo");
+                var url = '/api/esp32/obtener-medidas';
+                if (selector && selector.value) {
+                    url += '?dispositivo=' + encodeURIComponent(selector.value);
+                }
+                fetch(url, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin'

@@ -22,7 +22,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Vista Detallada</h1>
-            <p class="page-sub">Últimas 24 horas — datos reales del dispositivo</p>
+            <p class="page-sub" th:text="'Datos reales del dispositivo — ' + ${periodoEtiqueta}">Últimas 24 horas — datos reales del dispositivo</p>
         </div>
         <div class="sensor-tabs">
             <button class="sensor-tab active" data-sensor="ph">Acidez del agua</button>
@@ -100,7 +100,7 @@
 
             <!-- Stats -->
             <div class="side-card">
-                <div class="section-label">Estadísticas 24h</div>
+                <div class="section-label" th:text="'Estadísticas — ' + ${periodoEtiqueta}">Estadísticas 24h</div>
                 <div class="stat-row">
                     <span class="stat-row-label">Promedio</span>
                     <span class="stat-row-val"><span id="stat-avg">--</span> <span class="stat-row-unit" id="stat-unit-1">pH</span></span>

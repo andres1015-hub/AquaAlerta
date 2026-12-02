@@ -6,11 +6,13 @@ import com.example.DisenoProductosServicios.Models.Wather;
 import com.example.DisenoProductosServicios.Services.DispositivoESP32Service;
 import com.example.DisenoProductosServicios.Services.UserService;
 import com.example.DisenoProductosServicios.Services.WatherService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -43,21 +45,32 @@ public class DetalleController {
     }
 
     @GetMapping("/vistaDetallada")
-    public String detalles(Model model) {
+    public String detalles(@RequestParam(value = "dispositivo", required = false) Long dispositivoId,
+                           HttpSession session, Model model) {
         // El administrador no usa la vista detallada: se dirige a su gestión de usuarios
         if (esAdministrador()) {
             return "redirect:/panel";
         }
         model.addAttribute("activePage", "detalle");
 
-        DatosDetalle datos = construirDatos();
+        // Se usa el dispositivo pedido explícitamente o el seleccionado en el dashboard
+        Long seleccion = dispositivoId;
+        if (seleccion == null) {
+            Object guardado = session.getAttribute("dispositivoSeleccionado");
+            if (guardado instanceof Number numero) {
+                seleccion = numero.longValue();
+            }
+        }
+
+        DatosDetalle datos = construirDatos(seleccion);
         model.addAttribute("medicionesJson", datos.json());
         model.addAttribute("hayMediciones", datos.hayMediciones());
         model.addAttribute("dispositivoEtiqueta", datos.dispositivoEtiqueta());
+        model.addAttribute("periodoEtiqueta", datos.periodoEtiqueta());
         return "vistaDetalle";
     }
 
-    private DatosDetalle construirDatos() {
+    private DatosDetalle construirDatos(Long dispositivoId) {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
@@ -73,14 +86,26 @@ public class DetalleController {
                 return DatosDetalle.vacio();
             }
 
-            // Elegir el dispositivo con la medición más reciente
-            DispositivoESP32 dispositivo = dispositivos.get(0);
-            Wather ultima = null;
-            for (DispositivoESP32 d : dispositivos) {
-                Optional<Wather> medicion = watherService.buscarUltimaMedicionPorDispositivo(d);
-                if (medicion.isPresent() && (ultima == null || esMasReciente(medicion.get(), ultima))) {
-                    ultima = medicion.get();
-                    dispositivo = d;
+            // Si el dashboard eligió un dispositivo (o se pidió por parámetro), se respeta.
+            // Si no, se elige el dispositivo con la medición más reciente.
+            DispositivoESP32 dispositivo = null;
+            if (dispositivoId != null) {
+                for (DispositivoESP32 d : dispositivos) {
+                    if (d.getIdDispositivo().equals(dispositivoId)) {
+                        dispositivo = d;
+                        break;
+                    }
+                }
+            }
+            if (dispositivo == null) {
+                dispositivo = dispositivos.get(0);
+                Wather ultima = null;
+                for (DispositivoESP32 d : dispositivos) {
+                    Optional<Wather> medicion = watherService.buscarUltimaMedicionPorDispositivo(d);
+                    if (medicion.isPresent() && (ultima == null || esMasReciente(medicion.get(), ultima))) {
+                        ultima = medicion.get();
+                        dispositivo = d;
+                    }
                 }
             }
 
@@ -91,6 +116,16 @@ public class DetalleController {
 
             List<Wather> mediciones =
                     new ArrayList<>(watherService.listarPorDispositivoEnLasUltimasHoras(dispositivo, HORAS_VENTANA));
+            String periodoEtiqueta = "últimas 24 horas";
+
+            // Si no hay lecturas en las últimas 24 h, mostramos las últimas disponibles
+            // en la base de datos en lugar de dejar la vista vacía.
+            if (mediciones.isEmpty()) {
+                mediciones = new ArrayList<>(
+                        watherService.listarUltimasPorDispositivo(dispositivo, MAX_PUNTOS));
+                periodoEtiqueta = "últimas mediciones disponibles";
+            }
+
             mediciones.sort(Comparator.comparing(Wather::getFechaRegistro,
                     Comparator.nullsFirst(Comparator.naturalOrder())));
             if (mediciones.size() > MAX_PUNTOS) {
@@ -98,7 +133,7 @@ public class DetalleController {
             }
 
             if (mediciones.isEmpty()) {
-                return new DatosDetalle(JSON_VACIO, false, etiqueta);
+                return new DatosDetalle(JSON_VACIO, false, etiqueta, periodoEtiqueta);
             }
 
             StringBuilder json = new StringBuilder("{\"hayDatos\":true,\"mediciones\":[");
@@ -121,7 +156,7 @@ public class DetalleController {
             }
             json.append("]}");
 
-            return new DatosDetalle(json.toString(), true, etiqueta);
+            return new DatosDetalle(json.toString(), true, etiqueta, periodoEtiqueta);
         } catch (Exception e) {
             return DatosDetalle.vacio();
         }
@@ -147,9 +182,9 @@ public class DetalleController {
                 .anyMatch(a -> "ROLE_ADMINISTRADOR".equals(a.getAuthority()));
     }
 
-    private record DatosDetalle(String json, boolean hayMediciones, String dispositivoEtiqueta) {
+    private record DatosDetalle(String json, boolean hayMediciones, String dispositivoEtiqueta, String periodoEtiqueta) {
         static DatosDetalle vacio() {
-            return new DatosDetalle(JSON_VACIO, false, "");
+            return new DatosDetalle(JSON_VACIO, false, "", "últimas 24 horas");
         }
     }
 }

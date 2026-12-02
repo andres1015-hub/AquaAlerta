@@ -46,6 +46,74 @@ body {
     box-shadow: 0 2px 10px rgba(20, 30, 50, .05);
 }
 
+/* ---------- SELECTOR DE DISPOSITIVO ---------- */
+.selector-dispositivo {
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(20, 30, 50, .05);
+    padding: 14px 18px;
+}
+
+.selector-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.selector-label {
+    font-size: .85rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+}
+
+.selector-control {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    min-width: 200px;
+}
+
+.selector-select {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--texto);
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.selector-select:focus-visible {
+    outline: 3px solid rgba(29, 95, 209, .35);
+    outline-offset: 2px;
+}
+
+.selector-btn {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 10px;
+    background: var(--azul);
+    color: #fff;
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+}
+.selector-btn:hover { background: #174db0; }
+.selector-btn:active { transform: scale(.97); }
+.selector-btn:focus-visible { outline: 3px solid rgba(29, 95, 209, .35); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+    .selector-control { width: 100%; }
+    .selector-btn { flex-shrink: 0; }
+}
+
 /* ---------- ESTADO ---------- */
 .tarjeta-estado {
     display: flex;

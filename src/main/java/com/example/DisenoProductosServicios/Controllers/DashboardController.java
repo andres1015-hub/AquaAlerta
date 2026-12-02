@@ -7,12 +7,14 @@ import com.example.DisenoProductosServicios.Models.Wather;
 import com.example.DisenoProductosServicios.Services.DispositivoESP32Service;
 import com.example.DisenoProductosServicios.Services.UserService;
 import com.example.DisenoProductosServicios.Services.WatherService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -38,28 +40,31 @@ public class DashboardController {
     }
 
     @GetMapping("/Dashboard")
-    public String dashboard(Model model){
+    public String dashboard(@RequestParam(value = "dispositivo", required = false) Long dispositivoId,
+                            HttpSession session, Model model){
         // El administrador no usa el panel general: se dirige a su gestión de usuarios
         if (esAdministrador()) {
             return "redirect:/panel";
         }
         model.addAttribute("activePage", "dashboard");
-        cargarDatosDashboard(model);
+        cargarDatosDashboard(model, dispositivoId, session);
         return "dashboard";
     }
 
     @GetMapping("/calidadAgua")
-    public String obtenerCalidadGet(Model model){
+    public String obtenerCalidadGet(@RequestParam(value = "dispositivo", required = false) Long dispositivoId,
+                                    HttpSession session, Model model){
         if (esAdministrador()) {
             return "redirect:/panel";
         }
         model.addAttribute("activePage", "dashboard");
-        cargarDatosDashboard(model);
+        cargarDatosDashboard(model, dispositivoId, session);
         return "dashboard";
     }
 
     @PostMapping("/calidadAgua")
-    public String obtenerCalidadPost(Model model){
+    public String obtenerCalidadPost(@RequestParam(value = "dispositivo", required = false) Long dispositivoId,
+                                     HttpSession session, Model model){
         if (esAdministrador()) {
             return "redirect:/panel";
         }
@@ -80,22 +85,22 @@ public class DashboardController {
             }
         } catch (Exception ignored) {
         }
-        cargarDatosDashboard(model);
+        cargarDatosDashboard(model, dispositivoId, session);
         return "dashboard";
     }
 
     @GetMapping("/obtener-calidad")
-    public String obtenerCalidadTrigger(Model model){
+    public String obtenerCalidadTrigger(@RequestParam(value = "dispositivo", required = false) Long dispositivoId){
         if (esAdministrador()) {
             return "redirect:/panel";
         }
-        model.addAttribute("activePage", "dashboard");
         // Redirigir al dashboard tras "solicitar" medición al ESP32 del usuario
-        return "redirect:/calidadAgua";
+        return "redirect:/calidadAgua" + (dispositivoId != null ? "?dispositivo=" + dispositivoId : "");
     }
 
     @PostMapping("/obtener-calidad")
-    public String obtenerCalidadTriggerPost(Model model){
+    public String obtenerCalidadTriggerPost(@RequestParam(value = "dispositivo", required = false) Long dispositivoId,
+                                            HttpSession session, Model model){
         if (esAdministrador()) {
             return "redirect:/panel";
         }
@@ -112,11 +117,11 @@ public class DashboardController {
             }
         } catch (Exception ignored) {
         }
-        cargarDatosDashboard(model);
+        cargarDatosDashboard(model, dispositivoId, session);
         return "dashboard";
     }
 
-    private void cargarDatosDashboard(Model model) {
+    private void cargarDatosDashboard(Model model, Long dispositivoId, HttpSession session) {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
@@ -129,8 +134,11 @@ public class DashboardController {
             }
             User user = userOpt.get();
             List<DispositivoESP32> dispositivos = dispositivoESP32Service.listarPorUsuario(user.getIdUsuarios());
+            model.addAttribute("dispositivos", dispositivos);
             if (dispositivos == null || dispositivos.isEmpty()) {
                 // Sin dispositivos, mostrar valores por defecto o vacíos
+                session.removeAttribute("dispositivoSeleccionado");
+                model.addAttribute("dispositivoSeleccionado", null);
                 model.addAttribute("waterStatusOk", true);
                 model.addAttribute("waterStatusWarning", false);
                 model.addAttribute("waterStatusDanger", false);
@@ -152,8 +160,11 @@ public class DashboardController {
                 model.addAttribute("lastDateTime", "Sin lecturas");
                 return;
             }
-            // Tomar el primer dispositivo o buscar el que tenga última lectura más reciente
-            DispositivoESP32 dispositivo = dispositivos.get(0);
+            // Dispositivo elegido por el usuario (si es suyo); si no, el primero de su lista
+            DispositivoESP32 dispositivo = seleccionarDispositivo(dispositivos, dispositivoId);
+            // Se guarda en sesión para que la vista detallada use el mismo dispositivo
+            session.setAttribute("dispositivoSeleccionado", dispositivo.getIdDispositivo());
+            model.addAttribute("dispositivoSeleccionado", dispositivo.getIdDispositivo());
             Optional<Wather> ultimaOpt = watherService.buscarUltimaMedicionPorDispositivo(dispositivo);
             if (ultimaOpt.isEmpty()) {
                 model.addAttribute("waterStatusOk", true);
@@ -223,6 +234,18 @@ public class DashboardController {
         } catch (Exception e) {
             // En caso de error, no romper la vista
         }
+    }
+
+    /** Devuelve el dispositivo solicitado si pertenece al usuario; si no, el primero disponible. */
+    private DispositivoESP32 seleccionarDispositivo(List<DispositivoESP32> dispositivos, Long dispositivoId) {
+        if (dispositivoId != null) {
+            for (DispositivoESP32 dispositivo : dispositivos) {
+                if (dispositivo.getIdDispositivo().equals(dispositivoId)) {
+                    return dispositivo;
+                }
+            }
+        }
+        return dispositivos.get(0);
     }
 
     private boolean esAdministrador() {

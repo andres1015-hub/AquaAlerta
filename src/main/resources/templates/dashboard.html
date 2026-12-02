@@ -18,6 +18,23 @@
 <main>
     <div class="contenedor">
 
+        <!-- SELECTOR DE DISPOSITIVO -->
+        <div class="selector-dispositivo" th:if="${dispositivos != null and !#lists.isEmpty(dispositivos)}">
+            <form th:action="@{/Dashboard}" method="get" class="selector-form" id="form-selector-dispositivo">
+                <label for="select-dispositivo" class="selector-label">Dispositivo</label>
+                <div class="selector-control">
+                    <select id="select-dispositivo" name="dispositivo" class="selector-select">
+                        <option th:each="d : ${dispositivos}"
+                                th:value="${d.idDispositivo}"
+                                th:selected="${dispositivoSeleccionado != null and d.idDispositivo.toString() == dispositivoSeleccionado.toString()}"
+                                th:text="${d.nombreDispositivo != null and !#strings.isEmpty(d.nombreDispositivo) ? d.nombreDispositivo + ' · ' + d.macAddress : d.macAddress}">
+                        </option>
+                    </select>
+                    <button type="submit" class="selector-btn">Ver</button>
+                </div>
+            </form>
+        </div>
+
         <!-- ESTADO PRINCIPAL (semáforo accesible: color + ícono + texto + acción) -->
         <section id="tarjeta-estado" class="tarjeta tarjeta-estado" role="region"
                  th:aria-label="${semaforo != null} ? ${semaforo.ariaLabel()} : 'Estado de la calidad del agua'"
@@ -145,6 +162,7 @@
                     <strong class="metrica-valor metrica-valor-texto" id="ultima-lectura"
                             th:text="${lastDateTime}">Hace 3 minutos</strong>
                     <form th:action="@{/calidadAgua}" method="post" class="form-obtener" id="form-obtener-calidad">
+                        <input type="hidden" name="dispositivo" th:value="${dispositivoSeleccionado}" />
                         <button type="submit" class="btn-obtener" id="btn-obtener">
                             <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
                             <span>Obtener calidad</span>
@@ -158,6 +176,6 @@
 </main>
 
 <script th:src="@{/js/nav.js}"></script>
-<script th:src="@{/js/calidad-agua.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
 </body>
 </html>

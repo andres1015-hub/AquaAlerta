@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
@@ -81,7 +82,8 @@ public class Esp32MedicionController {
      * Aquí se crea una solicitud lógica y se devuelve información del dispositivo + última medición conocida.
      */
     @PostMapping("/obtener-medidas")
-    public ResponseEntity<?> obtenerMedidasDelEsp32() {
+    public ResponseEntity<?> obtenerMedidasDelEsp32(
+            @RequestParam(value = "dispositivo", required = false) Long dispositivoId) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -99,8 +101,16 @@ public class Esp32MedicionController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "No hay dispositivos registrados para este usuario"));
         }
-        // Usar el dispositivo del usuario (primero si hay varios)
+        // Usar el dispositivo solicitado (si es del usuario) o el primero de su lista
         DispositivoESP32 dispositivo = dispositivos.get(0);
+        if (dispositivoId != null) {
+            for (DispositivoESP32 candidato : dispositivos) {
+                if (candidato.getIdDispositivo().equals(dispositivoId)) {
+                    dispositivo = candidato;
+                    break;
+                }
+            }
+        }
         Map<String, Object> respuesta = new HashMap<>();
         respuesta.put("mensaje", "Solicitud enviada al ESP32 del usuario para obtener las últimas mediciones");
         respuesta.put("dispositivoId", dispositivo.getIdDispositivo());
@@ -134,8 +144,9 @@ public class Esp32MedicionController {
      * Variante GET para facilitar pruebas desde navegador
      */
     @GetMapping("/obtener-medidas")
-    public ResponseEntity<?> obtenerMedidasDelEsp32Get() {
-        return obtenerMedidasDelEsp32();
+    public ResponseEntity<?> obtenerMedidasDelEsp32Get(
+            @RequestParam(value = "dispositivo", required = false) Long dispositivoId) {
+        return obtenerMedidasDelEsp32(dispositivoId);
     }
 
     private Optional<Wather.Alerta> parseAlerta(String valor) {

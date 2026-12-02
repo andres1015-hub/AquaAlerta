@@ -258,7 +258,7 @@
       trendEl.textContent = 'Sin variación';
       trendEl.className = 'trend-tag';
     } else {
-      trendEl.textContent = (delta >= 0 ? '▲ ' : '▼ ') + Math.abs(delta) + ' ' + cfg.unit + ' en 24h';
+      trendEl.textContent = (delta >= 0 ? '▲ ' : '▼ ') + Math.abs(delta) + ' ' + cfg.unit + ' desde la primera lectura';
       trendEl.className = 'trend-tag ' + (delta >= 0 ? 'trend-up' : 'trend-down');
     }
 
